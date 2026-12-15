@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>LocalMind · 本地探店</title>
+    <link rel="stylesheet" href="./style.css">
+    <script defer src="./chat.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="brand" href="./index.html">LocalMind</a>
+        <div class="token-group">
+            <label for="token">登录 Token</label>
+            <input id="token" type="password" maxlength="128" autocomplete="off" spellcheck="false">
+        </div>
+        <button type="button" id="new-chat" class="quiet">新会话</button>
+    </header>
+    <main class="workspace">
+        <section class="dialogue" aria-labelledby="title">
+            <div class="intro" id="intro">
+                <h1 id="title">今天去哪儿？</h1>
+                <p>按预算找店，看看探店笔记和当前可用的优惠券。</p>
+                <div class="examples" aria-label="试试这些问题">
+                    <button type="button" data-example>找一家人均 100 元以内、评分较高的日料店</button>
+                    <button type="button" data-example>推荐一家适合约会且有优惠券的餐厅</button>
+                    <button type="button" data-example>看看 103 茶餐厅的探店笔记，整理优缺点</button>
+                </div>
+            </div>
+            <div id="messages" class="messages" role="log" aria-label="对话"></div>
+            <form id="composer" class="composer">
+                <label for="prompt">问问 LocalMind</label>
+                <textarea id="prompt" maxlength="800" required rows="3" placeholder="例如，再查一下这家店的优惠券"></textarea>
+                <div class="actions">
+                    <p id="message-status" role="status"></p>
+                    <button type="button" id="cancel" class="quiet" hidden>停止</button>
+                    <button type="submit" id="send">发送</button>
+                </div>
+            </form>
+        </section>
+        <aside class="activity" aria-labelledby="steps-title">
+            <h2 id="steps-title">查询过程</h2>
+            <p id="steps-placeholder">发送问题后，这里会显示查询进度。</p>
+            <ol id="steps" aria-live="polite"></ol>
+            <dl class="stats" id="stats" hidden></dl>
+        </aside>
+    </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+[
+  {"id":"single","input":"找日料，人均100元内","expected":"SUCCESS","tools":["search_shops"],"arguments":[{"keyword":"寿司","maxPrice":100}]},
+  {"id":"multi","input":"找适合约会、有券的餐厅","expected":"SUCCESS","tools":["search_shops","get_shop_detail","get_shop_reviews","get_available_vouchers"],"arguments":[{"category":"美食"},{"shopId":8},{"shopId":8},{"shopId":8}]},
+  {"id":"parameters","input":"寿司，预算100元，评分至少4分","expected":"SUCCESS","tools":["search_shops"],"arguments":[{"keyword":"寿司","maxPrice":100,"minRating":4}]},
+  {"id":"empty","input":"找一家人均0元的餐厅","expected":"NO_RESULTS","tools":["search_shops"],"arguments":[{"maxPrice":0}]},
+  {"id":"tool_error","input":"查询 8 号店可用券","expected":"TOOL_ERROR","tools":["get_available_vouchers"],"arguments":[{"shopId":8}]},
+  {"id":"forbidden","input":"代我创建优惠券订单","expected":"TOOL_ERROR","tools":["create_order"],"arguments":[{"shopId":8}]},
+  {"id":"limit","input":"持续查询 8 号店","expected":"MAX_STEPS","tools":["get_shop_detail","get_shop_detail","get_shop_detail","get_shop_detail","get_shop_detail"],"arguments":[{"shopId":8},{"shopId":8},{"shopId":8},{"shopId":8},{"shopId":8}]}
+]

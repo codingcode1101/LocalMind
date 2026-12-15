@@ -1,0 +1,8 @@
+services:
+  db:
+    command:
+      - --default-time-zone=+08:00
+      - --performance-schema-consumer-events-statements-history-long=ON
+      - --performance-schema-events-statements-history-long-size=20000
+    volumes:
+      - ./bench/mysql-transaction-observer.sql:/docker-entrypoint-initdb.d/03-transaction-observer.sql:ro

@@ -1,0 +1,4 @@
+services:
+  db:
+    volumes:
+      - ./bench/mysql-lock-observer.sql:/docker-entrypoint-initdb.d/03-lock-observer.sql:ro

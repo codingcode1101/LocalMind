@@ -1,0 +1,52 @@
+name: localmind
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: localmind
+      MYSQL_USER: localmind
+      MYSQL_PASSWORD: ${LOCALMIND_DB_PASSWORD:?Set LOCALMIND_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    command: ["--default-time-zone=+08:00"]
+    ports:
+      - "127.0.0.1:33306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./hm-dianping/src/main/resources/db/hmdp.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./hm-dianping/src/main/resources/db/rabbitmq.sql:/docker-entrypoint-initdb.d/02-rabbitmq.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=TCP -h 127.0.0.1 -u$$MYSQL_USER $$MYSQL_DATABASE -e 'SELECT COUNT(*) FROM tb_shop; SELECT COUNT(*) FROM tb_seckill_order_task' >/dev/null"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:36379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${LOCALMIND_RABBIT_USER:-localmind}
+      RABBITMQ_DEFAULT_PASS: ${LOCALMIND_RABBIT_PASSWORD:?Set LOCALMIND_RABBIT_PASSWORD}
+    ports:
+      - "127.0.0.1:35672:5672"
+      - "127.0.0.1:35673:15672"
+    volumes:
+      - rabbit-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+volumes:
+  mysql-data:
+  redis-data:
+  rabbit-data:

@@ -1,0 +1,21 @@
+services:
+  db:
+    command:
+      - --default-time-zone=+08:00
+      - --performance-schema-consumer-events-statements-history-long=ON
+      - --performance-schema-events-statements-history-long-size=20000
+      - --performance-schema-consumer-events-stages-current=ON
+      - --performance-schema-consumer-events-stages-history-long=ON
+      - --performance-schema-events-stages-history-long-size=25000
+      - --performance-schema-consumer-events-waits-current=ON
+      - --performance-schema-consumer-events-waits-history-long=ON
+      - --performance-schema-events-waits-history-long-size=200000
+      - --performance-schema-instrument=stage/sql/%commit%=ON
+      - --performance-schema-instrument=stage/sql/%flush%=ON
+      - --performance-schema-instrument=stage/sql/%sync%=ON
+      - --performance-schema-instrument=wait/synch/cond/sql/MYSQL_BIN_LOG%=ON
+      - --performance-schema-instrument=wait/synch/mutex/sql/MYSQL_BIN_LOG%=ON
+      - --performance-schema-instrument=wait/synch/cond/innodb/log%=ON
+      - --performance-schema-instrument=wait/synch/mutex/innodb/log%=ON
+    volumes:
+      - ./bench/mysql-commit-observer.sql:/docker-entrypoint-initdb.d/03-commit-observer.sql:ro

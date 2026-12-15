@@ -1,0 +1,97 @@
+server:
+  address: ${LOCALMIND_BIND:127.0.0.1}
+  port: ${LOCALMIND_PORT:8081}
+spring:
+  application:
+    name: localmind
+  datasource:
+    url: "${LOCALMIND_DB_URL:jdbc:mysql://127.0.0.1:33306/localmind?connectionTimeZone=%2B08:00&connectTimeout=3000&socketTimeout=5000&allowPublicKeyRetrieval=true}"
+    username: ${LOCALMIND_DB_USER:localmind}
+    password: ${LOCALMIND_DB_PASSWORD:}
+    hikari:
+      connection-timeout: 3000
+  data:
+    redis:
+      host: ${LOCALMIND_REDIS_HOST:127.0.0.1}
+      port: ${LOCALMIND_REDIS_PORT:36379}
+      password: ${LOCALMIND_REDIS_PASSWORD:}
+      connect-timeout: 2s
+      timeout: 4s
+      lettuce:
+        pool:
+          max-active: 12
+          max-wait: 1s
+  task:
+    scheduling:
+      pool:
+        size: 3
+  rabbitmq:
+    host: ${LOCALMIND_RABBIT_HOST:127.0.0.1}
+    port: ${LOCALMIND_RABBIT_PORT:35672}
+    username: ${LOCALMIND_RABBIT_USER:localmind}
+    password: ${LOCALMIND_RABBIT_PASSWORD:}
+    connection-timeout: 2s
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        default-requeue-rejected: false
+        prefetch: 8
+        missing-queues-fatal: false
+        auto-startup: ${LOCALMIND_MQ_LISTENERS:true}
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 14s
+  jackson:
+    default-property-inclusion: non_null
+  ai:
+    model:
+      chat: ${LOCALMIND_CHAT_PROVIDER:none}
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    openai:
+      base-url: ${LOCALMIND_AI_BASE_URL:https://api.openai.com}
+      api-key: ${LOCALMIND_API_KEY:}
+      chat:
+        options:
+          model: ${LOCALMIND_AI_MODEL:gpt-4.1-mini}
+          internal-tool-execution-enabled: false
+          max-tokens: ${LOCALMIND_AI_MAX_OUTPUT_TOKENS:1300}
+          stream-usage: true
+    retry:
+      max-attempts: 1
+mybatis-plus:
+  type-aliases-package: com.hmdp.entity
+  configuration:
+    default-statement-timeout: 4
+localmind:
+  messaging:
+    scheduler-enabled: ${LOCALMIND_MQ_SCHEDULER:true}
+    order-outbox-poll-ms: ${LOCALMIND_ORDER_OUTBOX_POLL_MS:100}
+    order-outbox-batch-size: ${LOCALMIND_ORDER_OUTBOX_BATCH_SIZE:32}
+    order-consumers: ${LOCALMIND_ORDER_CONSUMERS:4}
+    order-timing: ${LOCALMIND_ORDER_TIMING:false}
+  telemetry:
+    otel:
+      enabled: ${LOCALMIND_OTEL_ENABLED:false}
+      endpoint: ${LOCALMIND_OTEL_ENDPOINT:}
+      langfuse-base-url: ${LANGFUSE_BASE_URL:https://cloud.langfuse.com}
+      langfuse-public-key: ${LANGFUSE_PUBLIC_KEY:}
+      langfuse-secret-key: ${LANGFUSE_SECRET_KEY:}
+      capture-content: ${LOCALMIND_OTEL_CAPTURE_CONTENT:false}
+      export-timeout-seconds: ${LOCALMIND_OTEL_EXPORT_TIMEOUT_SECONDS:5}
+  business-zone: ${LOCALMIND_BUSINESS_ZONE:Asia/Shanghai}
+logging:
+  structured:
+    format:
+      console: ecs
+  level:
+    com.hmdp: INFO
