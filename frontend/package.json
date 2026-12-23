@@ -1,11 +1,13 @@
 {
   "name": "localmind-frontend",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
+    "dev:showcase": "vite --mode showcase --host 127.0.0.1 --port 5173",
     "build": "vite build",
+    "build:showcase": "vite build --mode showcase",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "test": "vitest run"
   },

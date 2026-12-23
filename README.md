@@ -2,6 +2,14 @@
 
 **基于黑马点评重构的 AI-Native 本地生活后端：兼顾高并发交易一致性、数据库锁剖析与可控 Java Agent Harness。**
 
+[![Live Interactive Showcase](https://img.shields.io/badge/Live_Showcase-在线交互工程展示台_(免登录)-0f6a5b?style=for-the-badge)](https://localmind-leo.pages.dev/)
+[![Frontend Tests](https://img.shields.io/badge/Vitest-11_passing-12613c?style=for-the-badge)](./frontend/tests)
+[![Container Fault Tests](https://img.shields.io/badge/Fault_Injection-29_passing-1f5ca8?style=for-the-badge)](./docs/EVALUATION.md)
+[![Seckill Benchmark](https://img.shields.io/badge/JMeter_Benchmark-3%2C600_Orders_0_Error-b85d19?style=for-the-badge)](./docs/BENCHMARK.md)
+
+> **🚀 在线交互作品集体验（免登录 / 零配置秒开）：[https://localmind-leo.pages.dev/](https://localmind-leo.pages.dev/)**  
+> 内置 **开屏 4-Tab 交互式架构与状态机导览**、**真实 `ReadableStream` POST SSE 事实核验回放（含写入越权阻断与伪造引文 `PARTIAL` 降级）**、**RabbitMQ 秒杀故障注入模拟器** 以及 **MySQL Performance Schema 热行锁重排（`-81.6%`）与 Langfuse v4 评测透视台**。
+
 LocalMind 在既有 Spring Boot 3.5 / Java 17 单体业务之上，完成了两大方向的工程化升级：
 1. **高并发后端与故障恢复**：将秒杀异步下单从 Redis Stream 迁移至 RabbitMQ，结合 Redis + Lua 原子预扣、Publisher Confirm/Return、手动 ACK、死信回补、MySQL 唯一索引裁决与同事务 Outbox 缓存失效，并通过 **29 项真实容器集成与故障注入测试**及 **18 轮 3,600 单零误差 JMeter + MySQL Performance Schema 对照压测**。
 2. **可控 Java Agent Harness 与 Langfuse v4 双层评测**：基于 Spring AI 自研 `AgentLoop`（显式关闭框架内建循环）、只读工具白名单、`GroundedReply` 事实验证层与 Redis 原子 CAS 会话锁；基于 **OpenTelemetry OTLP** 接入 **Langfuse Cloud v4**，打通脚本基线回归与真实大模型（阿里云 `qwen-plus`）Dataset Experiment 评测闭环。
@@ -77,7 +85,7 @@ npm install
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
 
-打开 `http://127.0.0.1:5173/` 即可体验「逛店秒杀 + AI 助手」双视图工作台（Vite 自动将 `/api/*` 反向代理至 `127.0.0.1:8081`；前端测试运行 `npm test`）。也可直接访问后端内置简易演示页 `http://127.0.0.1:8081/chat/index.html`。
+打开 `http://127.0.0.1:5173/` 即可体验「逛店秒杀 + AI 助手」双视图工作台（Vite 自动将 `/api/*` 反向代理至 `127.0.0.1:8081`；前端测试运行 `npm test`；免后端纯静态作品集模式可运行 `npm run dev:showcase` 或 `npm run build:showcase`）。也可直接访问后端内置简易演示页 `http://127.0.0.1:8081/chat/index.html`。
 
 ---
 

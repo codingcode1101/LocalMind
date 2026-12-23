@@ -8,14 +8,22 @@ export function setUnauthorizedHandler(handler) {
 }
 
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_KEY) || '';
+  try {
+    return localStorage.getItem(TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
 export function setStoredToken(token) {
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token.trim());
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
+  try {
+    if (token) {
+      localStorage.setItem(TOKEN_KEY, token.trim());
+    } else {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  } catch {
+    // 忽略沙盒或隐私模式下的 Storage 访问限制
   }
 }
 

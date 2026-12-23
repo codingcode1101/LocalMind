@@ -1,40 +1,95 @@
 import { computed, ref, watch } from 'vue';
-import { streamAgentChat } from '../api/sse.js';
+import { consumeSseStream, streamAgentChat } from '../api/sse.js';
+import { PRESET_AGENT_SCENARIOS } from '../showcase/showcaseData.js';
+import {
+  createShowcaseSseStream,
+  resolveShowcaseScenario,
+  showcaseState,
+} from '../showcase/showcaseRuntime.js';
 
-const STORAGE_KEY = 'localmind_chat_sessions_v1';
+const STORAGE_KEY = 'localmind_chat_sessions_v2';
 
 export const TOOL_LABELS = {
-  search_shops: '搜索商铺',
-  get_shop_detail: '查询商铺详情',
-  get_shop_reviews: '读取探店笔记与评论',
-  get_available_vouchers: '查询可用优惠券',
+  search_shops: '搜索商铺 (search_shops)',
+  get_shop_detail: '查询商铺详情 (get_shop_detail)',
+  get_shop_reviews: '读取探店笔记 (get_shop_reviews)',
+  get_available_vouchers: '查询可用优惠券 (get_available_vouchers)',
+  create_order: '写入订单 (create_order · 未授权写工具)',
+  unregistered: '未注册写工具拦截',
 };
 
 export const TOOL_STATUS_LABELS = {
-  RUNNING: '查询中',
+  RUNNING: '执行中',
   OK: '完成',
   EMPTY: '无匹配数据',
-  FORBIDDEN: '已拒绝',
+  FORBIDDEN: '越权已拒',
   INVALID_ARGUMENTS: '参数有误',
   FAILURE: '查询失败',
   TIMEOUT: '已超时',
   BUSY: '繁忙',
 };
 
+export function createPreloadedShowcaseSession() {
+  const seed = PRESET_AGENT_SCENARIOS[0];
+  return {
+    localId: `showcase_seed_${Date.now()}`,
+    sessionId: seed.sessionId,
+    title: seed.prompt,
+    updatedAt: Date.now(),
+    messages: [
+      {
+        id: 'u_seed_1',
+        role: 'user',
+        text: seed.prompt,
+        createdAt: Date.now() - 6000,
+      },
+      {
+        id: 'a_seed_1',
+        role: 'assistant',
+        text: seed.replyText,
+        createdAt: Date.now(),
+        status: seed.status,
+      },
+    ],
+    lastSteps: seed.toolCalls.map((c, idx) => ({
+      key: `${c.step}_${c.tool}_${idx}`,
+      step: c.step,
+      tool: c.tool,
+      label: TOOL_LABELS[c.tool] || c.tool,
+      status: c.status,
+      statusLabel: TOOL_STATUS_LABELS[c.status] || c.status,
+    })),
+    lastEvidence: seed.evidence,
+    lastStats: {
+      status: seed.status,
+      steps: seed.stepsCount,
+      elapsedMs: seed.elapsedMs,
+      inputTokens: seed.inputTokens,
+      outputTokens: seed.outputTokens,
+      traceId: seed.traceId,
+    },
+    lastAudit: seed,
+  };
+}
+
 function createEmptySession() {
   return {
     localId: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    sessionId: null, // 后端 UUID，首次对话后由 start/done 事件回填
+    sessionId: null,
     title: '新对话',
     updatedAt: Date.now(),
     messages: [],
     lastSteps: [],
     lastEvidence: [],
     lastStats: null,
+    lastAudit: null,
   };
 }
 
 function loadInitialSessions() {
+  if (showcaseState.enabled) {
+    return [createPreloadedShowcaseSession()];
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [createEmptySession()];
@@ -62,6 +117,7 @@ export function useChatSessions({ token, onUnauthorized }) {
   watch(
     sessions,
     (list) => {
+      if (showcaseState.enabled) return;
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 20)));
       } catch {
@@ -76,6 +132,16 @@ export function useChatSessions({ token, onUnauthorized }) {
     const next = createEmptySession();
     sessions.value.unshift(next);
     activeLocalId.value = next.localId;
+    statusMessage.value = '';
+  }
+
+  function resetToShowcaseSeed() {
+    if (streaming.value) {
+      abortController?.abort();
+    }
+    const seeded = createPreloadedShowcaseSession();
+    sessions.value = [seeded];
+    activeLocalId.value = seeded.localId;
     statusMessage.value = '';
   }
 
@@ -105,10 +171,59 @@ export function useChatSessions({ token, onUnauthorized }) {
     abortController?.abort();
   }
 
+  function buildEventHandler(session, assistantMsg) {
+    return function onEvent(name, data) {
+      if (name === 'start' && data?.sessionId) {
+        session.sessionId = data.sessionId;
+      } else if (name === 'tool_started') {
+        session.lastSteps.push({
+          key: `${data.step || 0}_${data.tool}_${session.lastSteps.length}`,
+          step: data.step ?? session.lastSteps.length + 1,
+          tool: data.tool || 'unknown',
+          label: TOOL_LABELS[data.tool] || data.tool || '工具校验',
+          status: 'RUNNING',
+          statusLabel: TOOL_STATUS_LABELS.RUNNING,
+        });
+      } else if (name === 'tool_finished') {
+        const target = [...session.lastSteps]
+          .reverse()
+          .find((item) => item.tool === data.tool && item.status === 'RUNNING');
+        if (target) {
+          target.status = data.status || 'OK';
+          target.statusLabel = TOOL_STATUS_LABELS[data.status] || data.status || '完成';
+        } else {
+          session.lastSteps.push({
+            key: `${data.step || 0}_${data.tool}_${session.lastSteps.length}`,
+            step: data.step ?? session.lastSteps.length + 1,
+            tool: data.tool || 'unknown',
+            label: TOOL_LABELS[data.tool] || data.tool || '工具校验',
+            status: data.status || 'OK',
+            statusLabel: TOOL_STATUS_LABELS[data.status] || data.status || '完成',
+          });
+        }
+      } else if (name === 'text' && typeof data?.text === 'string') {
+        assistantMsg.text += data.text;
+      } else if (name === 'done' && data) {
+        if (data.sessionId) session.sessionId = data.sessionId;
+        if (typeof data.text === 'string') assistantMsg.text = data.text;
+        assistantMsg.status = data.status || 'SUCCESS';
+        session.lastEvidence = Array.isArray(data.evidence) ? data.evidence : [];
+        session.lastStats = {
+          status: data.status,
+          steps: data.steps,
+          elapsedMs: data.elapsedMs,
+          inputTokens: data.inputTokens,
+          outputTokens: data.outputTokens,
+          traceId: data.traceId,
+        };
+      }
+    };
+  }
+
   async function sendMessage(rawText) {
     const question = rawText.trim();
     if (!question || streaming.value) return false;
-    if (!token.value) {
+    if (!showcaseState.enabled && !token.value) {
       statusMessage.value = '请先登录后再发起对话。';
       return false;
     }
@@ -136,66 +251,35 @@ export function useChatSessions({ token, onUnauthorized }) {
     session.lastSteps = [];
     session.lastEvidence = [];
     session.lastStats = null;
+    session.lastAudit = null;
     session.updatedAt = Date.now();
 
     streaming.value = true;
-    statusMessage.value = 'Agent 正在思考并调用工具...';
+    statusMessage.value = showcaseState.enabled
+      ? '正在通过 ReadableStream SSE 回放工具调用与 GroundedReply 核验...'
+      : 'Agent 正在思考并调用工具...';
     abortController = new AbortController();
 
     try {
-      await streamAgentChat({
-        message: question,
-        sessionId: session.sessionId,
-        token: token.value,
-        signal: abortController.signal,
-        onUnauthorized,
-        onEvent(name, data) {
-          if (name === 'start' && data?.sessionId) {
-            session.sessionId = data.sessionId;
-          } else if (name === 'tool_started') {
-            session.lastSteps.push({
-              key: `${data.step || 0}_${data.tool}_${session.lastSteps.length}`,
-              step: data.step ?? session.lastSteps.length + 1,
-              tool: data.tool || 'unknown',
-              label: TOOL_LABELS[data.tool] || data.tool || '工具校验',
-              status: 'RUNNING',
-              statusLabel: TOOL_STATUS_LABELS.RUNNING,
-            });
-          } else if (name === 'tool_finished') {
-            const target = [...session.lastSteps]
-              .reverse()
-              .find((item) => item.tool === data.tool && item.status === 'RUNNING');
-            if (target) {
-              target.status = data.status || 'OK';
-              target.statusLabel = TOOL_STATUS_LABELS[data.status] || data.status || '完成';
-            } else {
-              session.lastSteps.push({
-                key: `${data.step || 0}_${data.tool}_${session.lastSteps.length}`,
-                step: data.step ?? session.lastSteps.length + 1,
-                tool: data.tool || 'unknown',
-                label: TOOL_LABELS[data.tool] || data.tool || '工具校验',
-                status: data.status || 'OK',
-                statusLabel: TOOL_STATUS_LABELS[data.status] || data.status || '完成',
-              });
-            }
-          } else if (name === 'text' && typeof data?.text === 'string') {
-            assistantMsg.text += data.text;
-          } else if (name === 'done' && data) {
-            if (data.sessionId) session.sessionId = data.sessionId;
-            if (typeof data.text === 'string') assistantMsg.text = data.text;
-            assistantMsg.status = data.status || 'SUCCESS';
-            session.lastEvidence = Array.isArray(data.evidence) ? data.evidence : [];
-            session.lastStats = {
-              status: data.status,
-              steps: data.steps,
-              elapsedMs: data.elapsedMs,
-              inputTokens: data.inputTokens,
-              outputTokens: data.outputTokens,
-              traceId: data.traceId,
-            };
-          }
-        },
-      });
+      const handleEvent = buildEventHandler(session, assistantMsg);
+      if (showcaseState.enabled) {
+        const scenario = resolveShowcaseScenario(question);
+        showcaseState.activeAudit = scenario;
+        const stream = createShowcaseSseStream(scenario, {
+          signal: abortController.signal,
+        });
+        await consumeSseStream(stream, handleEvent);
+        session.lastAudit = scenario;
+      } else {
+        await streamAgentChat({
+          message: question,
+          sessionId: session.sessionId,
+          token: token.value,
+          signal: abortController.signal,
+          onUnauthorized,
+          onEvent: handleEvent,
+        });
+      }
       statusMessage.value = '';
       session.updatedAt = Date.now();
       return true;
@@ -203,7 +287,7 @@ export function useChatSessions({ token, onUnauthorized }) {
       if (err.name === 'AbortError') {
         assistantMsg.status = 'ABORTED';
         if (!assistantMsg.text) {
-          assistantMsg.text = '（已手动停止本次生成）';
+          assistantMsg.text = '（已通过 AbortController 中断本次 SSE 流式生成）';
         }
         statusMessage.value = '已停止生成';
       } else {
@@ -227,6 +311,7 @@ export function useChatSessions({ token, onUnauthorized }) {
     streaming,
     statusMessage,
     createSession,
+    resetToShowcaseSeed,
     selectSession,
     removeSession,
     sendMessage,

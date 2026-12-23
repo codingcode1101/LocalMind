@@ -86,7 +86,7 @@ export async function streamAgentChat({ message, sessionId, token, signal, onEve
     method: 'POST',
     headers: buildAuthHeaders(token, {
       'Content-Type': 'application/json',
-      Accept: 'text/event-stream',
+      Accept: 'text/event-stream, application/json',
     }),
     body: JSON.stringify(payload),
     signal,
