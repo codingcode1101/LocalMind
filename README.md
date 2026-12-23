@@ -10,6 +10,14 @@
 > **🚀 在线交互作品集体验（免登录 / 零配置秒开）：[https://localmind-leo.pages.dev/](https://localmind-leo.pages.dev/)**  
 > 内置 **开屏 4-Tab 交互式架构与状态机导览**、**真实 `ReadableStream` POST SSE 事实核验回放（含写入越权阻断与伪造引文 `PARTIAL` 降级）**、**RabbitMQ 秒杀故障注入模拟器** 以及 **MySQL Performance Schema 热行锁重排（`-81.6%`）与 Langfuse v4 评测透视台**。
 
+<div align="center">
+
+[![LocalMind Live Demo Preview](./docs/demo/localmind-preview.gif)](https://github.com/codingcode1101/LocalMind/raw/main/docs/demo/localmind-demo.mp4)
+
+<sub>点击上方动态预览图观看 / 下载完整 1080p 50s 动态演示视频（含环境音效，<code>docs/demo/localmind-demo.mp4</code>）</sub>
+
+</div>
+
 LocalMind 在既有 Spring Boot 3.5 / Java 17 单体业务之上，完成了两大方向的工程化升级：
 1. **高并发后端与故障恢复**：将秒杀异步下单从 Redis Stream 迁移至 RabbitMQ，结合 Redis + Lua 原子预扣、Publisher Confirm/Return、手动 ACK、死信回补、MySQL 唯一索引裁决与同事务 Outbox 缓存失效，并通过 **29 项真实容器集成与故障注入测试**及 **18 轮 3,600 单零误差 JMeter + MySQL Performance Schema 对照压测**。
 2. **可控 Java Agent Harness 与 Langfuse v4 双层评测**：基于 Spring AI 自研 `AgentLoop`（显式关闭框架内建循环）、只读工具白名单、`GroundedReply` 事实验证层与 Redis 原子 CAS 会话锁；基于 **OpenTelemetry OTLP** 接入 **Langfuse Cloud v4**，打通脚本基线回归与真实大模型（阿里云 `qwen-plus`）Dataset Experiment 评测闭环。
@@ -23,7 +31,7 @@ LocalMind 在既有 Spring Boot 3.5 / Java 17 单体业务之上，完成了两�
 | **秒杀与消息可靠性** | Redis + Lua 预扣、RabbitMQ Confirm/Return/ACK/DLX、MySQL 唯一索引裁决、同事务 Outbox | **29 项**真实容器集成与故障注入全通过（Broker 停机补发、Lua 后强杀进程恢复、ACK 前崩溃防重单） |
 | **数据库锁与压测剖析** | `sync_binlog=1` 强一致下 JMeter + MySQL Performance Schema 剖析热行锁与 Binlog 组提交 | 18 轮累计提交 **3,600 单 0 错误、库存 100% 一致**；60 线程多券拆分将 InnoDB 行锁等待由 **21.94 ms 降至 2.52 ms**，落库吞吐 **40.24 → 49.81 单/秒** |
 | **可控 Agent Harness** | 自研 `AgentLoop`、只读白名单、`GroundedReply` 强制 Java 填值与引文逐字核对、Redis CAS 会话锁 | 端到端 28s / 模型 15s / 工具 3s 三级超时；默认脱敏（手机号/密钥掩码）；脚本评测 **8/8 状态命中、17/17 工具与越权拦截命中** |
-| **Vue 3 双视图全栈前端** | Vue 3（Composition API）+ Vite；手写 `fetch + ReadableStream + AbortController` POST SSE 客户端；Nginx `proxy_buffering off` | 「逛店秒杀 + AI 助手」双视图联调零报错；结构化商铺/探店/优惠券卡片、64 位订单号精度保护与秒杀异步状态轮询；6 项 Vitest 单测通过 |
+| **Vue 3 双视图全栈前端** | Vue 3（Composition API）+ Vite；手写 `fetch + ReadableStream + AbortController` POST SSE 客户端；Nginx `proxy_buffering off` | 「逛店秒杀 + AI 助手」双视图联调零报错；结构化商铺/探店/优惠券卡片、64 位订单号精度保护与秒杀异步状态轮询；11 项 Vitest 单测通过 |
 | **Langfuse v4 真实模型评测** | OpenTelemetry OTLP 导出 `Run → Generation → Tool → GroundedReply` 瀑布流 + Dataset Experiments | 阿里云 `qwen-plus` 实测定位模糊意图漏调工具问题，优化 Tool Description 与 Prompt 后，状态命中 **6/7 → 7/7**、工具安全与命中 **5/7 → 7/7**、事实核对 **7/7（零越权）** |
 
 ---
