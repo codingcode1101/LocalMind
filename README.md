@@ -7,6 +7,8 @@
 [![Container Fault Tests](https://img.shields.io/badge/Fault_Injection-29_passing-1f5ca8?style=for-the-badge)](./docs/EVALUATION.md)
 [![Seckill Benchmark](https://img.shields.io/badge/JMeter_Benchmark-3%2C600_Orders_0_Error-b85d19?style=for-the-badge)](./docs/BENCHMARK.md)
 
+**简体中文** | [English](./README.en.md)
+
 > **🚀 在线交互作品集体验（免登录 / 零配置秒开）：[https://localmind-leo.pages.dev/](https://localmind-leo.pages.dev/)**  
 > 内置 **开屏 4-Tab 交互式架构与状态机导览**、**真实 `ReadableStream` POST SSE 事实核验回放（含写入越权阻断与伪造引文 `PARTIAL` 降级）**、**RabbitMQ 秒杀故障注入模拟器** 以及 **MySQL Performance Schema 热行锁重排（`-81.6%`）与 Langfuse v4 评测透视台**。
 
